@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Secured Search System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* ---------------- 1. ЕКРАН БЛОКУВАННЯ ---------------- */
+    #lockScreen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 420px;
+      padding: 40px 20px;
+      background: #1e293b;
+      border-radius: 20px;
+      border: 1px solid #334155;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      text-align: center;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .lock-title {
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+      color: #38bdf8;
+    }
+
+    .lock-subtitle {
+      font-size: 0.9rem;
+      color: #94a3b8;
+      margin-bottom: 28px;
+    }
+
+    .pin-container {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .pin-input {
+      width: 48px;
+      height: 56px;
+      background: #090d16;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #f8fafc;
+      text-align: center;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .pin-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+    }
+
+    /* Помилка / Анімація Shake */
+    .pin-container.error .pin-input {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+    }
+
+    .shake {
+      animation: shakeAnim 0.4s ease-in-out;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-8px); }
+      80% { transform: translateX(8px); }
+    }
+
+    .status-msg {
+      height: 24px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ef4444;
+    }
+
+    .hint {
+      margin-top: 15px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    /* ---------------- 2. ПОШУКОВА СИСТЕМА ---------------- */
+    #searchEngine {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      min-height: 100vh;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.5s ease;
+    }
+
+    #searchEngine.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Верхня панель (Header) */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 32px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+    }
+
+    .brand {
+      font-weight: bold;
+      font-size: 1.2rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-lock {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-lock:hover {
+      background: #ef4444;
+      color: white;
+    }
+
+    /* Основна зона пошуку */
+    .main-search-area {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      max-width: 700px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .logo-title {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      margin-bottom: 30px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .search-box {
+      width: 100%;
+      position: relative;
+      margin-bottom: 25px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 18px 60px 18px 24px;
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 30px;
+      font-size: 1.1rem;
+      color: #f8fafc;
+      outline: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .search-input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+    }
+
+    .search-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #38bdf8;
+      color: #0f172a;
+      border: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .search-btn:hover {
+      background: #7dd3fc;
+    }
+
+    /* Перемикач пошукового рушія */
+    .engine-selector {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 35px;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+
+    .engine-option {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .engine-option input {
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    /* Швидкі закладки */
+    .quick-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .shortcut {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      transition: transform 0.2s, color 0.2s;
+    }
+
+    .shortcut:hover {
+      transform: translateY(-4px);
+      color: #38bdf8;
+    }
+
+    .shortcut-icon {
+      width: 50px;
+      height: 50px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. ЕКРАН ВХОДУ (Захист) -->
+  <div id="lockScreen">
+    <div class="lock-title">Захищений Пошук</div>
+    <div class="lock-subtitle">Введіть PIN-код для доступу до системи</div>
+
+    <div class="pin-container" id="pinContainer">
+      <input type="password" maxlength="1" class="pin-input" autocomplete="off">
+      <input type="password" maxlength="1" class="pin-input" autocomplete="off">
+      <input type="password" maxlength="1" class="pin-input" autocomplete="off">
+      <input type="password" maxlength="1" class="pin-input" autocomplete="off">
+    </div>
+
+    <div class="status-msg" id="statusMsg"></div>
+    <div class="hint">Блокування браузера: <b>Code: 0x0000000B</b></div>
+  </div>
+
+  <!-- 2. ПОШУКОВА СИСТЕМА (Відкривається після входу) -->
+  <div id="searchEngine">
+    <div class="header">
+      <div class="brand">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Private Search Engine
+      </div>
+      <button class="btn-lock" id="lockBtn">Заблокувати 🔒</button>
+    </div>
+
+    <div class="main-search-area">
+      <div class="logo-title">SHADOW SEARCH</div>
+
+      <!-- Форма пошуку -->
+      <form class="search-box" id="searchForm">
+        <input type="text" class="search-input" id="searchInput" placeholder="Введіть запит або URL-адресу..." placeholder="" autocomplete="off">
+        <button type="submit" class="search-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+      </form>
+
+      <!-- Вибір рушія пошуку -->
+      <div class="engine-selector">
+        <label class="engine-option">
+          <input type="radio" name="engine" value="google" checked> Google
+        </label>
+        <label class="engine-option">
+          <input type="radio" name="engine" value="duckduckgo"> DuckDuckGo (Конфіденційний)
+        </label>
+        <label class="engine-option">
+          <input type="radio" name="engine" value="bing"> Bing
+        </label>
+      </div>
+
+      <!-- Швидкі закладки -->
+      <div class="quick-links">
+        <a href="https://github.com" target="_blank" class="shortcut">
+          <div class="shortcut-icon">GH</div>
+          <span>GitHub</span>
+        </a>
+        <a href="https://youtube.com" target="_blank" class="shortcut">
+          <div class="shortcut-icon">YT</div>
+          <span>YouTube</span>
+        </a>
+        <a href="https://wikipedia.org" target="_blank" class="shortcut">
+          <div class="shortcut-icon">W</div>
+          <span>Wikipedia</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Пароль доступу
+    const CORRECT_PIN = "0507";
+
+    const lockScreen = document.getElementById('lockScreen');
+    const searchEngine = document.getElementById('searchEngine');
+    const pinInputs = document.querySelectorAll('.pin-input');
+    const pinContainer = document.getElementById('pinContainer');
+    const statusMsg = document.getElementById('statusMsg');
+    const lockBtn = document.getElementById('lockBtn');
+    
+    const searchForm = document.getElementById('searchForm');
+    const searchInput = document.getElementById('searchInput');
+
+    // Фокус на перше поле введення PIN
+    pinInputs[0].focus();
+
+    // Логіка введення PIN-коду
+    pinInputs.forEach((input, index) => {
+      input.addEventListener('input', (e) => {
+        if (e.target.value.length > 0 && index < pinInputs.length - 1) {
+          pinInputs[index + 1].focus();
+        }
+        checkPinComplete();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace') {
+          statusMsg.textContent = '';
+          pinContainer.classList.remove('error');
+          if (!input.value && index > 0) {
+            pinInputs[index - 1].focus();
+            pinInputs[index - 1].value = '';
+          }
+        }
+      });
+    });
+
+    // Перевірка повного коду
+    function checkPinComplete() {
+      const enteredPin = Array.from(pinInputs).map(i => i.value).join('');
+
+      if (enteredPin.length === pinInputs.length) {
+        if (enteredPin === CORRECT_PIN) {
+          unlockSystem();
+        } else {
+          showError();
+        }
+      }
+    }
+
+    function showError() {
+      pinContainer.classList.add('error', 'shake');
+      statusMsg.textContent = "Невірний PIN-код!";
+      
+      setTimeout(() => {
+        pinContainer.classList.remove('shake');
+        pinInputs.forEach(input => input.value = '');
+        pinInputs[0].focus();
+      }, 400);
+    }
+
+    function unlockSystem() {
+      lockScreen.style.display = 'none';
+      searchEngine.classList.add('active');
+      searchInput.focus();
+    }
+
+    function lockSystem() {
+      searchEngine.classList.remove('active');
+      lockScreen.style.display = 'flex';
+      pinInputs.forEach(input => input.value = '');
+      statusMsg.textContent = '';
+      pinContainer.classList.remove('error');
+      pinInputs[0].focus();
+    }
+
+    lockBtn.addEventListener('click', lockSystem);
+
+    // Логіка здійснення пошуку
+    searchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const query = searchInput.value.trim();
+      if (!query) return;
+
+      // Перевіряємо, чи це прямий URL чи пошуковий запит
+      if (query.startsWith('http://') || query.startsWith('https://') || (query.includes('.') && !query.includes(' '))) {
+        const url = query.startsWith('http') ? query : 'https://' + query;
+        window.open(url, '_blank');
+        return;
+      }
+
+      // Вибір пошукового рушія
+      const selectedEngine = document.querySelector('input[name="engine"]:checked').value;
+      let searchUrl = '';
+
+      switch(selectedEngine) {
+        case 'duckduckgo':
+          searchUrl = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
+          break;
+        case 'bing':
+          searchUrl = `https://www.bing.com/search?q=${encodeURIComponent(query)}`;
+          break;
+        default: // google
+          searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+      }
+
+      // Відкриваємо пошукову видачу
+      window.open(searchUrl, '_blank');
+    });
+  </script>
+</body>
+</html>
